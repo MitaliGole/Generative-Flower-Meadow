@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Generative Flower Meadow</title>
+
+<style>
+    body {
+        margin: 0;
+        background: black;
+        overflow: hidden;
+        font-family: serif;
+        cursor: pointer;
+    }
+
+    canvas {
+        display: block;
+    }
+
+    .hint {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: white;
+        opacity: 0.6;
+        font-size: 26px;
+        pointer-events: none;
+        animation: fade 4s infinite alternate;
+    }
+
+    @keyframes fade {
+        from { opacity: 0.2; }
+        to { opacity: 0.7; }
+    }
+</style>
+</head>
+
+<body>
+
+<div class="hint">Click To Add Flowers</div>
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+window.addEventListener("resize", () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+});
+
+const flowers = [];
+const particles = [];
+
+const colors = [
+    ["#ff5fa2", "#ff8fd1"],
+    ["#9c6bff", "#d1b3ff"],
+    ["#ff944d", "#ffcc80"]
+];
+
+class Flower {
+    constructor(x) {
+        this.x = x;
+        this.y = canvas.height;
+        this.height = Math.random() * 120 + 100;
+        this.angle = Math.random() * Math.PI;
+        this.speed = Math.random() * 0.01 + 0.005;
+        this.color = colors[Math.floor(Math.random() * colors.length)];
+    }
+
+    draw() {
+        // Stem
+        ctx.strokeStyle = "#7CFC98";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(this.x, this.y);
+        ctx.lineTo(
+            this.x + Math.sin(this.angle) * 20,
+            this.y - this.height
+        );
+        ctx.stroke();
+
+        // Flower head glow
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = this.color[1];
+
+        // Petals
+        for (let i = 0; i < 5; i++) {
+            ctx.save();
+            ctx.translate(
+                this.x + Math.sin(this.angle) * 20,
+                this.y - this.height
+            );
+            ctx.rotate((Math.PI * 2 / 5) * i);
+
+            ctx.fillStyle = `radial-gradient`;
+            ctx.beginPath();
+            ctx.fillStyle = this.color[0];
+            ctx.ellipse(0, -8, 8, 14, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Center
+        ctx.beginPath();
+        ctx.fillStyle = "gold";
+        ctx.arc(
+            this.x + Math.sin(this.angle) * 20,
+            this.y - this.height,
+            4,
+            0,
+            Math.PI * 2
+        );
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+    }
+
+    update() {
+        this.angle += this.speed;
+        this.draw();
+    }
+}
+
+class Particle {
+    constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.vx = (Math.random() - 0.5) * 0.5;
+        this.vy = Math.random() * -1;
+        this.life = 100;
+    }
+
+    update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.life--;
+
+        ctx.fillStyle = "rgba(255,255,255,0.5)";
+        ctx.fillRect(this.x, this.y, 2, 2);
+    }
+}
+
+function addFlower(x) {
+    flowers.push(new Flower(x));
+    for (let i = 0; i < 20; i++) {
+        particles.push(new Particle(x, canvas.height - 120));
+    }
+}
+
+// Auto-growing meadow 🌱
+setInterval(() => {
+    addFlower(Math.random() * canvas.width);
+}, 1800);
+
+canvas.addEventListener("click", e => addFlower(e.clientX));
+canvas.addEventListener("touchstart", e => {
+    addFlower(e.touches[0].clientX);
+});
+
+function animate() {
+    ctx.fillStyle = "rgba(0,0,0,0.15)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    flowers.forEach(f => f.update());
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+        particles[i].update();
+        if (particles[i].life <= 0) particles.splice(i, 1);
+    }
+
+    requestAnimationFrame(animate);
+}
+
+animate();
+</script>
+
+</body>
+</html>
